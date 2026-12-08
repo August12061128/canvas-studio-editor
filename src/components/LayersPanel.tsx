@@ -28,11 +28,23 @@ const typeIcon: Record<ElementType, IconName> = {
 }
 
 export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
-  const { t } = useT()
+  const { t,locale } = useT()
   const elements = useStore((s) => s.doc.elements)
   const selection = useStore((s) => s.selection)
   const reversed = [...elements].reverse()
 
+  const grouped = new Map<string,Element[]>()
+  const zh = locale==='zh-CN'
+  for (const el of reversed) {
+    const name=el.name||''
+    const group=/^(Tab |Home indicator|Sidebar|Nav )/.test(name)?(zh?'导航栏':'Navigation'):
+      /^(Signal|Wifi|Battery|Status time)/.test(name)?(zh?'状态栏':'Status'):
+      /^(App name|Hero |Screen title|Avatar|Button)/.test(name)?(zh?'标题与操作':'Header'):
+      /^Stat /.test(name)?(zh?'统计卡片':'Stats'):
+      /^Background/.test(name)?(zh?'背景':'Background'):(zh?'内容':'Content')
+    if(!grouped.has(group)) grouped.set(group,[])
+    grouped.get(group)!.push(el)
+  }
   return (
     <div className={`layers ${sheet ? 'in-sheet' : ''}`}>
       <div className="layers-head">
@@ -73,7 +85,9 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
 
       <div className="layers-list">
         {reversed.length === 0 && <div className="layers-empty">{t('layers.empty')}</div>}
-        {reversed.map((el) => {
+        {Array.from(grouped,([group,items])=><details className="layer-group" key={group} open={items.some(el=>selection.includes(el.id)) || grouped.size===1 || items.length<5}>
+          <summary><Icon name="folder" size={14}/> {group} <small>{items.length}</small></summary>
+          {items.map((el) => {
           const index = elements.indexOf(el)
           const selected = selection.includes(el.id)
           return (
@@ -89,7 +103,7 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
                 <Icon name={typeIcon[el.type]} size={15} />
               </span>
               <span className="layer-name" title={el.name}>
-                {el.name || `${t(typeKey[el.type])} · ${index + 1}`}
+                {el.type==='text' ? el.text.split('\n')[0] : zh && /^[a-z ]+$/i.test(el.name||'') ? `${t(typeKey[el.type])} · ${index+1}` : el.name || t(typeKey[el.type])}
               </span>
               {el.locked && (
                 <span className="layer-badge" title={t('layers.locked')}>
@@ -122,7 +136,7 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
               </button>
             </div>
           )
-        })}
+        })}</details>)}
       </div>
     </div>
   )

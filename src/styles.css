@@ -3500,3 +3500,90 @@ input[type="range"]::-moz-range-thumb {
 .export-dialog input { flex:1; min-width:0; border:none; outline:none; font:inherit }
 .export-dialog ul { list-style:none; margin:0; padding:12px; max-height:30vh; overflow:auto; background:#f5f6fb; border-radius:10px; line-height:2; overflow-wrap:anywhere }
 .export-dialog footer { display:flex; justify-content:flex-end; gap:8px }
+
+/* Studio workspace */
+.app { --accent:#4147ff; --accent-soft:#eef0ff; --line:#e6e8f0; --text:#191d30; --muted:#737b92 }
+.brand { padding-right:16px; border-right:1px solid var(--line) }
+.brand-name { font-size:16px; letter-spacing:-.45px; font-weight:700 }
+.topbar { padding-inline:20px; gap:12px }
+.topbar .ai-trigger,.topbar .ai-trigger:hover { background:#f1f1ff;color:#433cf1;box-shadow:none;transform:none }
+.topbar .ai-trigger[aria-pressed=true] { background:#eaeaff }
+.topbar .primary-btn,.result-actions .primary-btn { background:#4147ff;box-shadow:0 2px 4px #272be619 }
+.left-panel { width:clamp(226px,18vw,284px) }
+.panel-tabs {padding:0 8px;gap:0}
+.panel-tab,.panel-tab.active {height:48px;flex-direction:row;gap:5px;font-size:13px;border-radius:0;background:white;border-bottom:2px solid transparent}
+.panel-tab.active {border-bottom-color:var(--accent)}
+.panel-tab:hover {background:#f7f8ff}
+.panel-scroll {padding:12px}
+.studio-pages {padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.studio-pages summary,.layer-group summary {font-size:13px;font-weight:600;cursor:pointer;padding:8px 5px;color:#242a40}
+.studio-pages summary::marker,.layer-group summary::marker {color:#8990a4;font-size:10px}
+.studio-pages button {width:100%;padding:9px 12px;display:flex;align-items:center;gap:9px;text-align:left;border-radius:7px;font-size:13px}
+.studio-pages b {margin-left:auto}
+.studio-pages button:hover,.layer-group summary:hover {background:#f6f7fb}
+.studio-pages button[aria-current=true],.layer-row.selected {background:#edefff;color:#393ff1}
+.layer-group summary svg {vertical-align:-2px;margin:0 5px}
+.layer-group small {float:right;color:var(--muted);font-weight:400}
+.layer-group .layer-row {padding-left:18px;font-size:12px}
+.layers-actions .icon-btn {width:24px}
+.canvas {background-color:#f7f8fc;background-image:radial-gradient(#d9dde9 .8px,transparent .9px);background-size:16px 16px}
+.artboard-clip {box-shadow:0 3px 8px #1e24420a,0 14px 32px #23274213; border-radius:3px}
+.studio-tools {position:absolute;z-index:22;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:5px;max-width:96%;background:white;border:1px solid var(--line);box-shadow:0 3px 14px #14204b12;border-radius:12px}
+.studio-tools button {display:grid;place-items:center;width:35px;height:32px;border-radius:7px}
+.studio-tools button:hover,.studio-tools [aria-pressed=true] {background:#edefff;color:var(--accent)}
+.canvas.space-pan .world * {cursor:grab!important}
+.canvas .canvas-hint {top:68px;pointer-events:none}
+.canvas .canvas-hint button {pointer-events:auto}
+.workspace>.properties {width:clamp(242px,18vw,290px);padding:16px;scrollbar-width:thin}
+.props-head {align-items:center;margin-bottom:20px}
+.props-title {font-size:15px;flex:none}
+.props-count {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field-grid.two {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.field-grid>* ,.select-field select,.num-field {min-width:0}
+.studio-font {margin-bottom:10px}
+.num-field,.select-field select {height:35px;border-color:#e0e3ed;border-radius:8px}
+.align-inline .icon-row {flex-wrap:nowrap;gap:2px}
+.align-inline .icon-btn {flex:1;min-width:0}
+.ai-panel {box-shadow:none}
+.ai-head {padding:14px 18px;gap:10px}
+.ai-head-text p {display:none}
+.ai-head .ai-badge,.ai-msg .ai-avatar {width:22px;height:24px;box-shadow:none;background:none;color:#5143fc}
+.ai-head h2 {font-size:16px}
+.ai-messages {background:white}
+.ai-msg.assistant:has(.screen-grid) .ai-avatar,.ai-msg.assistant:has(.screen-grid) .ai-provider {display:none}
+.ai-msg.assistant:has(.screen-grid) .ai-msg-body {width:100%;max-width:100%}
+.ai-msg.assistant:has(.screen-grid) .ai-bubble {padding:0;box-shadow:none;border:0}
+.suite-analysis summary {cursor:pointer;color:#5b6179;margin-bottom:10px;font-size:12px}
+.suite-analysis .ai-text {padding:10px;background:#f7f8fc;margin-bottom:12px;border-radius:8px}
+.suite-result {display:grid;gap:11px;min-width:0}
+.screen-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;border:1px solid var(--line);padding:10px;border-radius:13px}
+.screen-grid button {min-width:0;text-align:center;color:#4c546b;font-size:11px}
+.screen-grid img {display:block;width:100%;height:clamp(105px,18vh,185px);object-fit:contain;background:#f6f7fb;border-radius:7px;border:2px solid transparent}
+.screen-grid button[aria-pressed=true] img,.screen-grid button:hover img {border-color:var(--accent)}
+.screen-grid button[aria-pressed=true] {color:var(--accent);font-weight:600}
+.screen-grid span {display:block;margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.result-actions {display:flex;justify-content:center;gap:6px;align-items:center}
+.suite-result>.ghost-btn {font-size:12px;justify-self:center}
+.ai-composer-inner {border-radius:14px;box-shadow:0 3px 14px #19224b08}
+@media(min-width:1200px) {
+ .app.ai-open:has(.workspace>.properties) .left-panel {display:flex}
+ .app.ai-open .workspace {margin-right:clamp(328px,25vw,400px);transition:none}
+ .ai-panel {width:clamp(328px,25vw,400px)}
+}
+@media(min-width:900px) and (max-width:1199px) {
+ .topbar .brand-name {display:none}
+ .topbar {padding-inline:10px;gap:5px}
+ .app.ai-open .workspace {transition:none}
+}
+@media(min-width:900px) {
+ .canvas .suite-pager {top:auto;right:10px;bottom:12px;transform:none;max-width:calc(100% - 168px)}
+ .canvas .suite-pager select {font-size:12px}
+ .canvas .suite-pager button {width:26px;flex:none}
+ .canvas .zoom-control {left:10px}
+}
+@media(max-width:899px) {
+ .studio-tools {display:none}
+ .brand {padding:0;border:0}
+ .topbar {padding:0 8px;gap:4px}
+ .canvas .suite-pager {top:10px;bottom:auto}
+}

@@ -107,7 +107,7 @@ function loadLibrary(): LibraryState {
 
 function freshUI(): UIState {
   return {
-    leftTab: 'elements',
+    leftTab: 'layers',
     ideasTab: 'discover',
     activeBoardId: null,
     sheet: null,
@@ -242,7 +242,7 @@ export function fitViewport() {
   const { artboard } = state.doc
   const pad = w < 900 ? 24 : 72
   const scale = clamp(
-    Math.min((w - pad * 2) / artboard.w, (h - pad * 2) / artboard.h),
+    Math.min((w - pad * 2) / artboard.w, (h - (window.innerWidth >= 900 ? 144 : pad * 2)) / artboard.h),
     0.1,
     8,
   )

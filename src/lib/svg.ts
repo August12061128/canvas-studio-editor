@@ -15,7 +15,7 @@ function renderText(el: TextElement): string {
   const lh = el.fontSize * el.lineHeight
   const anchor = el.align === 'center' ? 'middle' : el.align === 'right' ? 'end' : 'start'
   const x = el.align === 'center' ? el.x + el.w / 2 : el.align === 'right' ? el.x + el.w : el.x
-  const fontFamily = FONT_FAMILY.replace(/"/g, "'")
+  const fontFamily = (el.fontFamily || FONT_FAMILY).replace(/"/g, "'")
   return lines
     .map((line, i) => {
       const y = el.y + (lh - el.fontSize) / 2 + el.fontSize * 0.8 + i * lh

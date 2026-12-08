@@ -1,3 +1,4 @@
+import { fitTextElement } from '../lib/elements'
 import { useRef } from 'react'
 import { useT } from '../i18n'
 import {
@@ -61,7 +62,7 @@ function OpacityControl({
 }
 
 export function PropertiesPanel({ sheet = false, onClose }: { sheet?: boolean; onClose?: () => void }) {
-  const { t } = useT()
+  const { t, locale } = useT()
   const elements = useStore((s) => s.doc.elements)
   const selection = useStore((s) => s.selection)
   const selected: Element[] = elements.filter((e) => selection.includes(e.id))
@@ -137,7 +138,11 @@ export function PropertiesPanel({ sheet = false, onClose }: { sheet?: boolean; o
   }
 
   const el = selected[0]
-  const update = (patch: Partial<Element>) => updateElement(el.id, patch)
+  const update = (patch: Partial<Element>) => {
+    if (el.type==='text' && ['fontFamily','fontWeight','fontSize','lineHeight'].some(k=>k in patch)) {
+      updateElement(el.id,fitTextElement({...el,...patch} as TextElement))
+    } else updateElement(el.id,patch)
+  }
   const isShape = el.type === 'rect' || el.type === 'ellipse'
   const isText = el.type === 'text'
   const isImage = el.type === 'image'
@@ -243,6 +248,17 @@ export function PropertiesPanel({ sheet = false, onClose }: { sheet?: boolean; o
         {textEl && (
           <>
             <SectionTitle>{t('props.typography')}</SectionTitle>
+            <label className="select-field studio-font">{locale==='zh-CN'?'字体':'Font'}
+              <select value={textEl.fontFamily || ''} onChange={e=>update({fontFamily:e.target.value})}>
+                <option value="">{locale==='zh-CN'?'系统默认':'System'}</option>
+                <option value="PingFang SC, sans-serif">PingFang SC · 苹方</option>
+                <option value="Songti SC, SimSun, serif">Songti SC · 宋体</option>
+                <option value="Kaiti SC, KaiTi, serif">Kaiti SC · 楷体</option>
+                <option value="Helvetica Neue, Arial, sans-serif">Helvetica Neue</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="Menlo, monospace">Menlo</option>
+              </select>
+            </label>
             <div className="field-grid two">
               <NumField
                 label={t('props.fontSize')}

@@ -1,8 +1,8 @@
-import { useSuite, drafts, pageByBoard } from '../lib/suite'
+import { useSuite, usePageSwitch } from '../lib/suite'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import {
-  applyGeneratedDesign,
+  addElement, addImageElement,
   captureSnapshot,
   commitElements,
   deleteSelection,
@@ -128,6 +128,9 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<Gesture | null>(null)
   const pointersRef = useRef<Map<number, Vec>>(new Map())
+  const [hand,setHand] = useState(false)
+  const upload = useRef<HTMLInputElement>(null)
+  const zhUI = useStore(s => s.locale === 'zh-CN')
   const spaceRef = useRef(false)
   const longPressRef = useRef<number | null>(null)
   const lastTapRef = useRef<{ id: string; time: number } | null>(null)
@@ -352,7 +355,7 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
     const world = toWorld(e.clientX, e.clientY)
     const handleEl = target.closest('[data-handle]') as HTMLElement | null
 
-    if (handleEl) {
+    if (handleEl && !hand && !spaceRef.current) {
       const handle = handleEl.dataset.handle as Handle | 'rotate'
       const picked = selectedElements().filter((el) => !el.locked)
       if (!picked.length) return
@@ -393,7 +396,7 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
     }
 
     const elNode = target.closest('[data-element-id]') as HTMLElement | null
-    if (elNode) {
+    if (elNode && !hand && !spaceRef.current) {
       let id = elNode.dataset.elementId!
       if (e.altKey) {
         const stack: string[] = []
@@ -444,7 +447,7 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
       return
     }
 
-    if (spaceRef.current || e.button === 1 || e.pointerType === 'touch') {
+    if (hand || spaceRef.current || e.button === 1 || e.pointerType === 'touch') {
       autoFit.current = false
       const vp = state.viewport
       gestureRef.current = {
@@ -677,7 +680,7 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
   return (
     <div
       ref={containerRef}
-      className={`canvas ${spaceDown ? 'space-pan' : ''}`}
+      className={`canvas ${hand || spaceDown ? 'space-pan' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -772,6 +775,17 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
         </div>
       )}
 
+      <div className="studio-tools canvas-ui" onPointerDown={e=>e.stopPropagation()}>
+        <button aria-pressed={!hand} title={zhUI?'选择':'Select'} onClick={()=>setHand(false)}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 3l16 10-7 1-4 7z"/></svg></button>
+        <button aria-pressed={hand} title={zhUI?'平移画布':'Pan'} onClick={()=>setHand(!hand)}><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round"><path d="M7 12V5a1.5 1.5 0 013 0v6-8a1.5 1.5 0 013 0v8-6a1.5 1.5 0 013 0v7-4a1.5 1.5 0 013 0v7a7 7 0 01-12 5l-5-7q0-3 3-1l2 2z"/></svg></button>
+        {(['rect','ellipse','text','image'] as const).map(k=><button key={k} title={t(`element.${k}`)} onClick={()=>{setHand(false); if(k==='image') upload.current?.click();else addElement(k)}}><Icon name={k} size={17}/></button>)}
+        <input type="file" hidden accept="image/*" ref={upload} onChange={e=>{
+          const file=e.target.files?.[0];e.target.value='';if(!file)return
+          const reader=new FileReader()
+          reader.onload=()=>{const img=new Image();img.onload=()=>addImageElement(img.src,img.naturalWidth,img.naturalHeight);img.src=String(reader.result)}
+          reader.readAsDataURL(file)
+        }}/>
+      </div>
       <SuitePager />
       <div className="zoom-control canvas-ui">
         <IconButton icon="minus" label={t('canvas.zoomOut')} size={15} onClick={() => zoomBy(1 / 1.2)} />
@@ -810,17 +824,10 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
 
 function SuitePager() {
   const { suite, index } = useSuite()
-  const doc = useStore(s => s.doc)
+  const change = usePageSwitch()
   const zh = useStore(s => s.locale === 'zh-CN')
   if (!suite.length) return null
-  function go(next: number) {
-    if (!suite[next] || next === index) return
-    if (index >= 0) drafts.set(suite[index], doc)
-    const page = suite[next]
-    const target = drafts.get(page) ?? page
-    applyGeneratedDesign(target.elements, target.artboard, 'replace')
-    pageByBoard.set(getState().doc.artboard, page.id)
-  }
+  const go = (next: number) => change(suite[next])
   const prev = zh ? '上一页' : 'Previous page'
   const next = zh ? '下一页' : 'Next page'
   return (

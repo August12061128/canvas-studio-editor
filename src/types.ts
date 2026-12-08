@@ -35,6 +35,7 @@ export interface TextElement extends BaseElement {
   type: 'text'
   text: string
   fontSize: number
+  fontFamily?: string
   fontWeight: 400 | 500 | 600 | 700
   color: string
   align: 'left' | 'center' | 'right'
@@ -329,7 +330,7 @@ export interface Settings {
   locale: Locale
 }
 
-export type PanelTab = 'elements' | 'ideas'
+export type PanelTab = 'layers' | 'elements' | 'ideas'
 export type IdeasTab = 'discover' | 'my'
 export type SheetKind = 'add' | 'layers' | 'align' | 'more' | 'properties' | 'ideas'
 

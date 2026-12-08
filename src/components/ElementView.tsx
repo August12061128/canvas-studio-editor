@@ -62,7 +62,7 @@ export const ElementView = memo(function ElementView({
       <div
         className="text-content"
         style={{
-          fontFamily: FONT_FAMILY,
+          fontFamily: el.fontFamily || FONT_FAMILY,
           fontSize: el.fontSize,
           fontWeight: el.fontWeight,
           lineHeight: el.lineHeight,

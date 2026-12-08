@@ -1,3 +1,4 @@
+import { useSuite,usePageSwitch,drafts } from '../lib/suite'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AiAttachment,
@@ -249,6 +250,31 @@ function PendingIndicator() {
   )
 }
 
+function ScreenGrid({pages}:{pages:AiDesign[]}) {
+  const {locale,t}=useT()
+  const {suite,index}=useSuite()
+  const change=usePageSwitch()
+  const [chosen,pick]=useState(0)
+  const active=suite===pages && index>=0 ? index : chosen
+  const messages=useStore(s=>s.ai.messages)
+  const apply=(i:number)=>{pick(i);change(pages[i]);if(window.innerWidth<900)closeAi()}
+  const currentDoc=useStore(s=>s.doc)
+  const source=messages.find(m=>m.design?.id===pages[active].id)
+  const covers=useMemo(()=>pages.map(p=>{const d=drafts.get(p)??p;return templateCover(d.elements,d.artboard.w,d.artboard.h)}),[pages,index])
+  return <div className="suite-result">
+    <strong>{locale==='zh-CN'?`已生成 ${pages.length} 个页面`:`${pages.length} screens ready`}</strong>
+    <div className="screen-grid">{pages.map((page,i)=><button key={page.id} aria-pressed={i===active} onClick={()=>apply(i)}>
+      <img src={covers[i]} alt="" /><span>{String(i+1).padStart(2,'0')} {page.intent?.blueprint?.screen||page.name}</span>
+    </button>)}</div>
+    <div className="result-actions"><button className="primary-btn" onClick={()=>apply(active)}>{t('ai.apply')}</button>
+    {source && <><button className="ghost-btn" onClick={()=>applyAiDesign(source.id,'append')}>{t('ai.append')}</button><button className="icon-btn" title={t('ai.regenerate')} onClick={()=>regenerateAi(source.id)}><Icon name="refresh" size={15}/></button></>}</div>
+    <button className="ghost-btn" onClick={()=>{
+      if(index>=0) drafts.set(suite[index],currentDoc)
+      applySuite(pages.map(p=>({...p,...drafts.get(p)})))
+    }}>{t('ai.applySuite')}</button>
+  </div>
+}
+
 function MessageView({ message, model }: { message: AiMessage; model: string }) {
   const { t } = useT()
   if (message.role === 'user') {
@@ -290,14 +316,9 @@ function MessageView({ message, model }: { message: AiMessage; model: string }) 
               </button>
             </div>
           ) : (
-            message.text && <div className="ai-text">{message.text}</div>
+            message.suite ? <details className="suite-analysis"><summary>{t('ai.title')} · {message.suite[0].intent?.blueprint?.appName}</summary><div className="ai-text">{message.text.split('\n\n').slice(0,-1).join('\n\n')}</div></details> : message.text && <div className="ai-text">{message.text}</div>
           )}
-          {message.suite && (
-            <button className="primary-btn" onClick={() => message.suite && applySuite(message.suite)}>
-              {t('ai.applySuite')} · {message.suite.length}
-            </button>
-          )}
-          {message.design && <DesignCard design={message.design} messageId={message.id} />}
+          {message.suite ? <ScreenGrid pages={message.suite}/> : message.design && <DesignCard design={message.design} messageId={message.id} />}
           {message.skill && !message.pending && <SkillDetails skill={message.skill} />}
         </div>
         {message.suggestions && message.suggestions.length > 0 && (
@@ -490,7 +511,7 @@ export function AiPanel() {
             <p className="ai-empty-hint">{t('ai.attachHint')}</p>
           </div>
         ) : (
-          messages.map((message) => (
+          messages.filter(m=>!m.design || m.suite || !messages.some(parent=>parent.suite?.some(p=>p.id===m.design?.id))).map((message) => (
             <MemoMessageView key={message.id} message={message} model={model} />
           ))
         )}

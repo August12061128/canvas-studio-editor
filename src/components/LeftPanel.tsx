@@ -1,3 +1,4 @@
+import { usePageSwitch,useSuite } from '../lib/suite'
 import { useRef } from 'react'
 import { useT } from '../i18n'
 import {
@@ -15,6 +16,7 @@ import { MyBoardsView } from './MyBoardsView'
 import { Segmented } from './ui'
 
 const tabs: { key: PanelTab; icon: IconName }[] = [
+  { key: 'layers', icon: 'layers' },
   { key: 'elements', icon: 'grid' },
   { key: 'ideas', icon: 'sparkle' },
 ]
@@ -27,7 +29,9 @@ const addButtons: { type: 'rect' | 'ellipse' | 'text' | 'image'; icon: IconName 
 ]
 
 export function LeftPanel() {
-  const { t } = useT()
+  const { t,locale } = useT()
+  const {suite,index}=useSuite()
+  const change=usePageSwitch()
   const leftTab = useStore((s) => s.ui.leftTab)
   const ideasTab = useStore((s) => s.ui.ideasTab)
   const imageRef = useRef<HTMLInputElement>(null)
@@ -63,13 +67,23 @@ export function LeftPanel() {
           >
             <Icon name={tab.icon} size={16} />
             <span>
-              {tab.key === 'elements' ? t('panel.elements') : t('panel.inspirations')}
+              {tab.key === 'layers' ? t('layers.title') : tab.key === 'elements' ? t('panel.elements') : t('panel.inspirations')}
             </span>
           </button>
         ))}
       </div>
 
       <div className="panel-scroll">
+        {leftTab === 'layers' && <>
+          {!!suite.length && <details className="studio-pages" open>
+            <summary>{locale==='zh-CN'?'页面':'Pages'} · {suite.length}</summary>
+            {suite.map((page,i)=><button key={page.id} aria-current={index===i} onClick={()=>change(page)}>
+              <Icon name="rect" size={14}/><span>{String(i+1).padStart(2,'0')}</span>
+              {page.intent?.blueprint?.screen||page.name}{index===i && <b>✓</b>}
+            </button>)}
+          </details>}
+          <LayersPanel />
+        </>}
         {leftTab === 'elements' && (
           <div className="elements-tab">
             <div className="gallery-head compact">
@@ -106,8 +120,7 @@ export function LeftPanel() {
               hidden
               onChange={handleImage}
             />
-            <div className="panel-divider" />
-            <LayersPanel />
+
           </div>
         )}
 

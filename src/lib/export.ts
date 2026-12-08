@@ -47,7 +47,7 @@ function drawImageCover(
 }
 
 function drawText(ctx: CanvasRenderingContext2D, el: TextElement) {
-  ctx.font = `${el.fontWeight} ${el.fontSize}px ${FONT_FAMILY}`
+  ctx.font = `${el.fontWeight} ${el.fontSize}px ${el.fontFamily || FONT_FAMILY}`
   ctx.fillStyle = el.color
   ctx.textBaseline = 'top'
   ctx.textAlign = el.align === 'center' ? 'center' : el.align === 'right' ? 'right' : 'left'

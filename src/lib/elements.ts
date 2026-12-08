@@ -24,12 +24,13 @@ export function measureText(
   fontSize: number,
   fontWeight: number,
   lineHeight: number,
+  family = FONT_FAMILY,
 ): { w: number; h: number } {
   const lines = text.split('\n')
   const ctx = getMeasureCtx()
   let width = 1
   if (ctx) {
-    ctx.font = `${fontWeight} ${fontSize}px ${FONT_FAMILY}`
+    ctx.font = `${fontWeight} ${fontSize}px ${family}`
     for (const line of lines) {
       width = Math.max(width, ctx.measureText(line || ' ').width)
     }
@@ -41,7 +42,7 @@ export function measureText(
 }
 
 export function fitTextElement(el: TextElement): TextElement {
-  const size = measureText(el.text, el.fontSize, el.fontWeight, el.lineHeight)
+  const size = measureText(el.text, el.fontSize, el.fontWeight, el.lineHeight, el.fontFamily)
   return { ...el, w: size.w, h: size.h }
 }
 

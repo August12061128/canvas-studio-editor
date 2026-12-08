@@ -1,4 +1,4 @@
-import { useStore } from '../store'
+import { applyGeneratedDesign, getState, useStore } from '../store'
 type ScreenDesign = import('../types').AiDesign
 type Board = ScreenDesign['artboard']
 export const pageByBoard = new WeakMap<Board, string>()
@@ -23,4 +23,15 @@ export function useSuite() {
   const index = suite.findIndex(match)
   if (index >= 0 && !known) pageByBoard.set(doc.artboard, suite[index].id)
   return { suite, index }
+}
+
+export function usePageSwitch() {
+  const { suite, index } = useSuite()
+  return (page: ScreenDesign) => {
+    if (!page || page === suite[index]) return
+    if (index >= 0) drafts.set(suite[index], getState().doc)
+    const source = drafts.get(page) ?? page
+    applyGeneratedDesign(source.elements, source.artboard, 'replace')
+    pageByBoard.set(getState().doc.artboard, page.id)
+  }
 }

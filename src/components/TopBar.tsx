@@ -46,7 +46,7 @@ export function TopBar({ compact, propsOpen, toggleProps }: { compact: boolean, 
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-mark">C</span>
+        <svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path fill="#4145ff" d="M3 12 13 2h10l7 7-6 6-5-5h-3l-6 6 6 6h3l5-5 6 6-7 7H13L3 20Z"/><path fill="#828aff" d="m3 12 7 4 6 6-3 8L3 20Z"/><path fill="#6469ff" d="m13 30 3-8h3l5-5 6 6-7 7Z"/></svg>
         {!compact && <span className="brand-name">{t('app.name')}</span>}
       </div>
 
