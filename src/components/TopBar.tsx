@@ -14,13 +14,14 @@ import {
   openSheet,
 } from '../store'
 import { exportJson, exportPng } from '../lib/export'
-import { openAi } from '../ai/controller'
+import { toggleAi } from '../ai/controller'
 import { Dropdown, IconButton, MenuItem } from './ui'
 import { Icon } from './Icons'
 
-export function TopBar({ compact }: { compact: boolean }) {
+export function TopBar({ compact, propsOpen, toggleProps }: { compact: boolean, propsOpen: boolean, toggleProps: () => void }) {
   const { t, locale } = useT()
   const doc = useStore((s) => s.doc)
+  const aiOpen = useStore(s => s.ai.open)
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -116,10 +117,14 @@ export function TopBar({ compact }: { compact: boolean }) {
         </Dropdown>
 
         {!compact && (
-          <button className="ai-trigger" onClick={openAi} title={t('ai.open')}>
+          <>
+          <button className="ghost-btn props-toggle" aria-pressed={propsOpen} title={t('props.title')} onClick={toggleProps}>
+            <Icon name="sliders" size={16} />{t('props.title')}
+          </button>
+          <button className="ai-trigger" aria-pressed={aiOpen} onClick={toggleAi} title={t(aiOpen ? 'ai.close' : 'ai.open')}>
             <Icon name="wand" size={16} />
             <span>{t('ai.title')}</span>
-          </button>
+          </button></>
         )}
 
         {compact ? (

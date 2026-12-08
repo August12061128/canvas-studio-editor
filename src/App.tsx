@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { LeftPanel } from './components/LeftPanel'
 import { Canvas } from './components/Canvas'
@@ -39,6 +39,11 @@ export default function App() {
   const aiOpen = useStore((s) => s.ai.open)
   const isMobile = useMediaQuery('(max-width: 899px)')
   const showRight = useMediaQuery('(min-width: 1200px)')
+  const selection = useStore((s) => s.selection)
+  const [propsOpen, setPropsOpen] = useState(showRight)
+  useEffect(() => {
+    if (selection.length) setPropsOpen(true)
+  }, [selection])
   const warned = useRef(false)
 
   useEffect(() => {
@@ -170,11 +175,11 @@ export default function App() {
 
   return (
     <div className={`app ${isMobile ? 'is-mobile' : ''} ${aiOpen ? 'ai-open' : ''}`}>
-      <TopBar compact={isMobile} />
+      <TopBar compact={isMobile} propsOpen={propsOpen} toggleProps={() => setPropsOpen(v => !v)} />
       <div className="workspace">
         {!isMobile && <LeftPanel />}
-        <Canvas showToolbar={!showRight || isMobile} />
-        {!isMobile && showRight && <PropertiesPanel />}
+        <Canvas showToolbar={!propsOpen || isMobile} />
+        {!isMobile && propsOpen && <PropertiesPanel onClose={() => setPropsOpen(false)} />}
       </div>
       {isMobile && <MobileNav />}
       <Sheets />

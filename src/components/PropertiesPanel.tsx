@@ -60,16 +60,23 @@ function OpacityControl({
   )
 }
 
-export function PropertiesPanel({ sheet = false }: { sheet?: boolean }) {
+export function PropertiesPanel({ sheet = false, onClose }: { sheet?: boolean; onClose?: () => void }) {
   const { t } = useT()
   const elements = useStore((s) => s.doc.elements)
   const selection = useStore((s) => s.selection)
   const selected: Element[] = elements.filter((e) => selection.includes(e.id))
   const imageRef = useRef<HTMLInputElement>(null)
 
+  const closeButton = onClose && (
+    <button className="icon-btn props-close" aria-label={t('common.close') + ' · ' + t('props.title')} onClick={onClose}>
+      <Icon name="close" size={16} />
+    </button>
+  )
+
   if (!selected.length) {
     return (
       <div className={`properties empty ${sheet ? 'in-sheet' : ''}`}>
+        {closeButton}
         <div className="props-empty-icon">
           <Icon name="sliders" size={28} />
         </div>
@@ -83,6 +90,7 @@ export function PropertiesPanel({ sheet = false }: { sheet?: boolean }) {
     const ids = selected.map((e) => e.id)
     return (
       <div className={`properties ${sheet ? 'in-sheet' : ''}`}>
+        {closeButton}
         <div className="props-head">
           {!sheet && <span className="props-title">{t('props.title')}</span>}
           <span className="props-count">{t('props.multi', { n: selected.length })}</span>
@@ -149,6 +157,7 @@ export function PropertiesPanel({ sheet = false }: { sheet?: boolean }) {
 
   return (
     <div className={`properties ${sheet ? 'in-sheet' : ''}`}>
+        {closeButton}
       <div className="props-head">
         {!sheet && <span className="props-title">{t('props.title')}</span>}
         <span className="props-count">
