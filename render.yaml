@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: canvas-studio-editor
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: AI_PROVIDER
+        value: kimi
+      - key: KIMI_MODEL
+        value: kimi-k3.1-pro
+      - key: KIMI_BASE_URL
+        value: https://api.moonshot.cn/v1
+      - key: KIMI_API_KEY
+        sync: false

@@ -1,0 +1,183 @@
+import { useRef } from 'react'
+import { useT } from '../i18n'
+import {
+  getState,
+  replaceDoc,
+  redo,
+  setDocName,
+  setLocale,
+  setModal,
+  showToastKey,
+  undo,
+  useStore,
+  isValidDoc,
+  openSheet,
+} from '../store'
+import { exportJson, exportPng } from '../lib/export'
+import { openAi } from '../ai/controller'
+import { Dropdown, IconButton, MenuItem } from './ui'
+import { Icon } from './Icons'
+
+export function TopBar({ compact }: { compact: boolean }) {
+  const { t, locale } = useT()
+  const doc = useStore((s) => s.doc)
+  const canUndo = useStore((s) => s.past.length > 0)
+  const canRedo = useStore((s) => s.future.length > 0)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const handleExportPng = async () => {
+    try {
+      await exportPng(getState().doc)
+      showToastKey('toast.exported')
+    } catch {
+      showToastKey('toast.exportFailed')
+    }
+  }
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      if (!isValidDoc(parsed)) throw new Error('invalid')
+      replaceDoc({ ...parsed, name: parsed.name || '' })
+      showToastKey('toast.imported')
+    } catch {
+      showToastKey('toast.importFailed')
+    }
+  }
+
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-mark">C</span>
+        {!compact && <span className="brand-name">{t('app.name')}</span>}
+      </div>
+
+      <input
+        className="doc-name"
+        value={doc.name}
+        placeholder={t('app.untitled')}
+        onChange={(e) => setDocName(e.target.value)}
+        spellCheck={false}
+        aria-label={t('app.untitled')}
+      />
+
+      <div className="top-spacer" />
+
+      <div className="top-actions">
+        <IconButton
+          icon="undo"
+          label={t('topbar.undo')}
+          onClick={undo}
+          disabled={!canUndo}
+        />
+        <IconButton
+          icon="redo"
+          label={t('topbar.redo')}
+          onClick={redo}
+          disabled={!canRedo}
+        />
+
+        {!compact && <span className="top-sep" />}
+
+        <Dropdown
+          trigger={(_open, toggle) => (
+            <button className="ghost-btn lang-btn" onClick={toggle} title={t('topbar.language')}>
+              <Icon name="globe" size={17} />
+              {!compact && <span>{locale === 'zh-CN' ? '中文' : 'EN'}</span>}
+            </button>
+          )}
+        >
+          <MenuItem
+            icon={locale === 'zh-CN' ? 'check' : undefined}
+            onClick={() => {
+              if (locale !== 'zh-CN') {
+                setLocale('zh-CN')
+                showToastKey('toast.languageSwitched')
+              }
+            }}
+          >
+            {t('lang.zh')}
+          </MenuItem>
+          <MenuItem
+            icon={locale === 'en-US' ? 'check' : undefined}
+            onClick={() => {
+              if (locale !== 'en-US') {
+                setLocale('en-US')
+                showToastKey('toast.languageSwitched')
+              }
+            }}
+          >
+            {t('lang.en')}
+          </MenuItem>
+        </Dropdown>
+
+        {!compact && (
+          <button className="ai-trigger" onClick={openAi} title={t('ai.open')}>
+            <Icon name="wand" size={16} />
+            <span>{t('ai.title')}</span>
+          </button>
+        )}
+
+        {compact ? (
+          <IconButton
+            icon="more"
+            label={t('topbar.export')}
+            onClick={() => openSheet('more')}
+          />
+        ) : (
+          <>
+            <Dropdown
+              trigger={(_open, toggle) => (
+                <button className="primary-btn" onClick={toggle}>
+                  <Icon name="download" size={16} />
+                  <span>{t('topbar.export')}</span>
+                  <Icon name="chevronDown" size={14} />
+                </button>
+              )}
+            >
+              <MenuItem icon="download" onClick={handleExportPng}>
+                {t('topbar.exportPng')}
+              </MenuItem>
+              <MenuItem icon="download" onClick={() => exportJson(getState().doc)}>
+                {t('topbar.exportJson')}
+              </MenuItem>
+              <MenuItem icon="upload" onClick={() => fileRef.current?.click()}>
+                {t('topbar.importJson')}
+              </MenuItem>
+            </Dropdown>
+
+            <IconButton icon="help" label={t('topbar.help')} onClick={() => setModal({ type: 'help' })} />
+
+            <Dropdown
+              trigger={(_open, toggle) => (
+                <IconButton icon="more" label={t('common.more')} onClick={toggle} />
+              )}
+            >
+              <MenuItem icon="upload" onClick={() => fileRef.current?.click()}>
+                {t('topbar.importJson')}
+              </MenuItem>
+              <MenuItem icon="help" onClick={() => setModal({ type: 'help' })}>
+                {t('help.title')}
+              </MenuItem>
+              <MenuItem icon="trash" danger onClick={() => setModal({ type: 'clear' })}>
+                {t('topbar.clear')}
+              </MenuItem>
+            </Dropdown>
+          </>
+        )}
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={handleImportFile}
+      />
+    </header>
+  )
+}

@@ -1,0 +1,47 @@
+import type { Locale } from '../types'
+
+const MOTIF_LABELS: Record<string, { 'zh-CN': string; 'en-US': string }> = {
+  'large rounded panels': { 'zh-CN': '大圆角面板', 'en-US': 'large rounded panels' },
+  'medium radii': { 'zh-CN': '中等圆角', 'en-US': 'medium radii' },
+  'crisp edges': { 'zh-CN': '利落直角', 'en-US': 'crisp edges' },
+  'soft circular glows': { 'zh-CN': '柔和圆形光晕', 'en-US': 'soft circular glows' },
+  'dark ground': { 'zh-CN': '深色背景', 'en-US': 'dark ground' },
+  'light ground': { 'zh-CN': '浅色背景', 'en-US': 'light ground' },
+  'hairline outlines': { 'zh-CN': '细线描边', 'en-US': 'hairline outlines' },
+  'single accent emphasis': { 'zh-CN': '单一强调色', 'en-US': 'single accent emphasis' },
+  'bottom tab bar': { 'zh-CN': '底部标签栏', 'en-US': 'bottom tab bar' },
+  'rounded cards': { 'zh-CN': '圆角卡片', 'en-US': 'rounded cards' },
+  'status bar': { 'zh-CN': '状态栏', 'en-US': 'status bar' },
+  'persistent sidebar': { 'zh-CN': '固定侧栏', 'en-US': 'persistent sidebar' },
+  'top search bar': { 'zh-CN': '顶部搜索', 'en-US': 'top search bar' },
+  'stat cards': { 'zh-CN': '指标卡片', 'en-US': 'stat cards' },
+  'data table': { 'zh-CN': '数据表格', 'en-US': 'data table' },
+  'hero split': { 'zh-CN': '左右分栏首屏', 'en-US': 'hero split' },
+  'primary CTA': { 'zh-CN': '主按钮', 'en-US': 'primary CTA' },
+  'browser frame': { 'zh-CN': '浏览器外框', 'en-US': 'browser frame' },
+  'dark sidebar': { 'zh-CN': '深色侧栏', 'en-US': 'dark sidebar' },
+  'KPI cards': { 'zh-CN': 'KPI 卡片', 'en-US': 'KPI cards' },
+  'bar chart': { 'zh-CN': '柱状图', 'en-US': 'bar chart' },
+  'phone frame': { 'zh-CN': '手机外框', 'en-US': 'phone frame' },
+  'task cards': { 'zh-CN': '任务卡片', 'en-US': 'task cards' },
+  'pill button': { 'zh-CN': '胶囊按钮', 'en-US': 'pill button' },
+  'oversized type': { 'zh-CN': '超大字体', 'en-US': 'oversized type' },
+  'geometric disc': { 'zh-CN': '几何圆形', 'en-US': 'geometric disc' },
+  'hairline rules': { 'zh-CN': '细线分隔', 'en-US': 'hairline rules' },
+  'centered panel': { 'zh-CN': '居中面板', 'en-US': 'centered panel' },
+  avatar: { 'zh-CN': '头像', 'en-US': 'avatar' },
+  'soft glows': { 'zh-CN': '柔和光晕', 'en-US': 'soft glows' },
+  'media block': { 'zh-CN': '媒体区块', 'en-US': 'media block' },
+  'avatar row': { 'zh-CN': '头像行', 'en-US': 'avatar row' },
+  'engagement meta': { 'zh-CN': '互动信息', 'en-US': 'engagement meta' },
+  'type specimen': { 'zh-CN': '字体样张', 'en-US': 'type specimen' },
+  'baseline grid': { 'zh-CN': '基线网格', 'en-US': 'baseline grid' },
+  'accent rule': { 'zh-CN': '强调线', 'en-US': 'accent rule' },
+  'layered orbs': { 'zh-CN': '分层光球', 'en-US': 'layered orbs' },
+  'frosted glass': { 'zh-CN': '磨砂玻璃', 'en-US': 'frosted glass' },
+  'pill CTA': { 'zh-CN': '胶囊主按钮', 'en-US': 'pill CTA' },
+}
+
+export function motifLabel(motif: string, locale: Locale): string {
+  return MOTIF_LABELS[motif]?.[locale] ?? motif
+}
