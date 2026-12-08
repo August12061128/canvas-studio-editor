@@ -1,3 +1,4 @@
+import { useSuite, drafts, pageByBoard } from '../lib/suite'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import {
@@ -807,30 +808,11 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
   )
 }
 
-type ScreenDesign = import('../types').AiDesign
-type Board = ScreenDesign['artboard']
-const pageByBoard = new WeakMap<Board, string>()
-const drafts = new WeakMap<ScreenDesign, Pick<ScreenDesign, 'elements' | 'artboard'>>()
-
 function SuitePager() {
-  const messages = useStore(s => s.ai.messages)
+  const { suite, index } = useSuite()
   const doc = useStore(s => s.doc)
   const zh = useStore(s => s.locale === 'zh-CN')
-  const suites = messages.flatMap(m => m.suite?.length ? [m.suite] : []).reverse()
-  if (!suites.length) return null
-  const known = pageByBoard.get(doc.artboard)
-  const match = (page: ScreenDesign) => {
-    if (known) return page.id === known
-    if (page.elements.length !== doc.elements.length || page.artboard.w !== doc.artboard.w ||
-        page.artboard.h !== doc.artboard.h) return false
-    return page.elements.every((el, i) => {
-      const current = doc.elements[i]
-      return JSON.stringify({ ...el, id: current.id }) === JSON.stringify(current)
-    })
-  }
-  const suite = suites.find(group => group.some(match)) ?? suites[0]
-  const index = suite.findIndex(match)
-  if (index >= 0 && !known) pageByBoard.set(doc.artboard, suite[index].id)
+  if (!suite.length) return null
   function go(next: number) {
     if (!suite[next] || next === index) return
     if (index >= 0) drafts.set(suite[index], doc)

@@ -1,3 +1,4 @@
+import { ExportDialog } from './components/ExportDialog'
 import { useEffect, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { LeftPanel } from './components/LeftPanel'
@@ -185,6 +186,7 @@ export default function App() {
       <Sheets />
       <AiPanel />
       <Modals />
+      <ExportDialog />
       <ToastHost toasts={toasts} />
     </div>
   )

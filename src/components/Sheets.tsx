@@ -6,7 +6,6 @@ import {
   addImageElement,
   closeSheet,
   deleteSelection,
-  getState,
   isValidDoc,
   openSheet,
   replaceDoc,
@@ -17,7 +16,8 @@ import {
   showToastKey,
   useStore,
 } from '../store'
-import { exportJson, exportPng } from '../lib/export'
+import { openExport } from './ExportDialog'
+import { useSuite } from '../lib/suite'
 import type { SheetKind } from '../types'
 import { Icon, type IconName } from './Icons'
 import { IconButton, Segmented } from './ui'
@@ -144,28 +144,18 @@ function MoreSheet() {
     }
   }
 
-  const handlePng = async () => {
-    try {
-      await exportPng(getState().doc)
-      showToastKey('toast.exported')
-    } catch {
-      showToastKey('toast.exportFailed')
-    }
-  }
+  const { suite } = useSuite()
 
   return (
     <div className="more-sheet">
-      <button className="sheet-row" onClick={handlePng}>
+      <button className="sheet-row" onClick={() => openExport('png')}>
         <Icon name="download" size={18} />
         <span>{t('topbar.exportPng')}</span>
       </button>
-      <button
-        className="sheet-row"
-        onClick={() => {
-          exportJson(getState().doc)
-          showToastKey('toast.exported')
-        }}
-      >
+      {!!suite.length && <button className="sheet-row" onClick={() => openExport('zip')}>
+        <Icon name="download" size={18} /><span>{t('topbar.exportSuite')} · {suite.length}</span>
+      </button>}
+      <button className="sheet-row" onClick={() => openExport('json')}>
         <Icon name="download" size={18} />
         <span>{t('topbar.exportJson')}</span>
       </button>

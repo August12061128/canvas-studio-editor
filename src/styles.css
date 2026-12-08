@@ -3491,3 +3491,12 @@ input[type="range"]::-moz-range-thumb {
   .app.ai-open .ai-head { padding-top:10px }
   .app.ai-open .sheet-layer { z-index:95 }
 }
+.export-dialog { margin:auto; border:none; border-radius:18px; padding:24px; width:min(390px,92vw); color:var(--text); box-shadow:0 18px 60px #10182830 }
+.export-dialog::backdrop { background:#12193455 }
+.export-dialog form { display:grid; gap:18px; font-size:14px }
+.export-dialog h3 { margin:0; font-size:18px }
+.export-dialog label span { display:flex; align-items:center; border:1px solid var(--line); border-radius:9px; padding:11px; margin-top:8px; color:#646c80 }
+.export-dialog label span:focus-within { border-color:#485aff }
+.export-dialog input { flex:1; min-width:0; border:none; outline:none; font:inherit }
+.export-dialog ul { list-style:none; margin:0; padding:12px; max-height:30vh; overflow:auto; background:#f5f6fb; border-radius:10px; line-height:2; overflow-wrap:anywhere }
+.export-dialog footer { display:flex; justify-content:flex-end; gap:8px }

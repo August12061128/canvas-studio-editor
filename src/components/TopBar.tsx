@@ -1,7 +1,6 @@
 import { useRef } from 'react'
 import { useT } from '../i18n'
 import {
-  getState,
   replaceDoc,
   redo,
   setDocName,
@@ -13,7 +12,8 @@ import {
   isValidDoc,
   openSheet,
 } from '../store'
-import { exportJson, exportPng } from '../lib/export'
+import { openExport } from './ExportDialog'
+import { useSuite } from '../lib/suite'
 import { toggleAi } from '../ai/controller'
 import { Dropdown, IconButton, MenuItem } from './ui'
 import { Icon } from './Icons'
@@ -26,14 +26,7 @@ export function TopBar({ compact, propsOpen, toggleProps }: { compact: boolean, 
   const canRedo = useStore((s) => s.future.length > 0)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const handleExportPng = async () => {
-    try {
-      await exportPng(getState().doc)
-      showToastKey('toast.exported')
-    } catch {
-      showToastKey('toast.exportFailed')
-    }
-  }
+  const { suite } = useSuite()
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -144,10 +137,13 @@ export function TopBar({ compact, propsOpen, toggleProps }: { compact: boolean, 
                 </button>
               )}
             >
-              <MenuItem icon="download" onClick={handleExportPng}>
+              <MenuItem icon="download" onClick={() => openExport('png')}>
                 {t('topbar.exportPng')}
               </MenuItem>
-              <MenuItem icon="download" onClick={() => exportJson(getState().doc)}>
+              {!!suite.length && <MenuItem icon="download" onClick={() => openExport('zip')}>
+                {t('topbar.exportSuite')} · {suite.length}
+              </MenuItem>}
+              <MenuItem icon="download" onClick={() => openExport('json')}>
                 {t('topbar.exportJson')}
               </MenuItem>
               <MenuItem icon="upload" onClick={() => fileRef.current?.click()}>
