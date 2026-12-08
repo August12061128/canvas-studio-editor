@@ -66,7 +66,7 @@ async function drawElement(ctx: CanvasRenderingContext2D, el: Element, images: M
   const cy = el.h / 2
   ctx.save()
   ctx.globalAlpha = el.opacity
-  ctx.translate(el.w / 2, el.h / 2)
+  ctx.translate(el.x + cx, el.y + cy)
   ctx.rotate((el.rotation * Math.PI) / 180)
   ctx.translate(-el.w / 2, -el.h / 2)
 
