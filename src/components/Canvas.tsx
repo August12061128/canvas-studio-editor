@@ -409,11 +409,11 @@ export function Canvas({ showToolbar }: { showToolbar: boolean }) {
         if (idx >= 0 && stack.length > idx + 1) id = stack[idx + 1]
       }
       const elData = state.doc.elements.find((x) => x.id === id)
-      if (!elData || elData.hidden) return
+      if (!elData || elData.hidden || elData.locked) return
 
       if (state.ui.multiSelectMode || e.shiftKey) {
         toggleSelection(id)
-      } else if (!state.selection.includes(id) || state.selection.length > 1) {
+      } else if (!state.selection.includes(id)) {
         setSelection([id])
       }
 

@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from 'react'
+import { groupSelection, ungroupSelection, layerUnits, toggleGroupLock, selectChild } from '../store'
 import { useT } from '../i18n'
 import {
   deleteSelection,
@@ -33,18 +35,88 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
   const selection = useStore((s) => s.selection)
   const reversed = [...elements].reverse()
 
-  const grouped = new Map<string,Element[]>()
   const zh = locale==='zh-CN'
-  for (const el of reversed) {
-    const name=el.name||''
-    const group=/^(Tab |Home indicator|Sidebar|Nav )/.test(name)?(zh?'导航栏':'Navigation'):
-      /^(Signal|Wifi|Battery|Status time)/.test(name)?(zh?'状态栏':'Status'):
-      /^(App name|Hero |Screen title|Avatar|Button)/.test(name)?(zh?'标题与操作':'Header'):
-      /^Stat /.test(name)?(zh?'统计卡片':'Stats'):
-      /^Background/.test(name)?(zh?'背景':'Background'):(zh?'内容':'Content')
-    if(!grouped.has(group)) grouped.set(group,[])
-    grouped.get(group)!.push(el)
-  }
+  const [multi,setMulti]=useState(false)
+  const roots=layerUnits(reversed)
+  const picked=roots.filter(u=>u.some(e=>selection.includes(e.id)))
+  const canGroup=picked.length>=2 && picked.every(u=>u.every(e=>!e.locked&&!e.hidden))
+  const canSplit=picked.some(u=>u[0].groupPath?.length) && !picked.some(u=>u.some(e=>e.locked))
+  const tree=(list:Element[],depth:number):ReactNode=>layerUnits(list,depth).map((items,i)=>{
+    const el=items[0]
+    const id=el.groupPath?.[depth]
+    if(id){
+      const locked=items.some(e=>e.groupLocks?.includes(id))
+      const active=items.some(e=>selection.includes(e.id))
+      return <details key={id} className="layer-group real-group" open={active}>
+        <summary>
+          <button className="group-name" aria-pressed={active} onClick={e=>{
+            e.preventDefault()
+            const member=items.find(x=>!x.locked&&!x.hidden)
+            if(!member)return
+            if(e.shiftKey||multi)toggleSelection(member.id)
+            else if(depth) selectChild(member.id,id)
+            else setSelection([member.id])
+            e.currentTarget.closest('details')!.open=true
+          }}><Icon name="folder" size={14}/> {zh?'组合':'Group'} {i+1} · {items.length}</button>
+          <button className="layer-mini" title={locked?t('layers.unlock'):t('layers.lock')} onClick={e=>{e.preventDefault();toggleGroupLock(id)}}><Icon name={locked?'lock':'unlock'} size={14}/></button>
+          <button className="split-group" disabled={items.some(x=>x.locked)} onClick={e=>{e.preventDefault();ungroupSelection(id)}}>{zh?'解组':'Split'}</button>
+        </summary>
+        <div className="group-children">{tree(items,depth+1)}</div>
+      </details>
+    }
+          const index = elements.indexOf(el)
+          const selected = selection.includes(el.id)
+          return (
+            <div
+              key={el.id}
+              className={`layer-row ${selected ? 'selected' : ''} ${el.hidden ? 'is-hidden' : ''}`}
+              onClick={(e) => {
+                if (el.locked || el.hidden) return
+                if (e.shiftKey || multi) toggleSelection(el.id)
+                else if(depth) selectChild(el.id)
+                else setSelection([el.id])
+              }}
+            >
+              <span className="layer-icon">
+                <Icon name={typeIcon[el.type]} size={15} />
+              </span>
+              <span className="layer-name" title={el.name}>
+                {el.type==='text' ? el.text.split('\n')[0] : zh && /^[a-z ]+$/i.test(el.name||'') ? `${t(typeKey[el.type])} · ${index+1}` : el.name || t(typeKey[el.type])}
+              </span>
+              {el.locked && (
+                <span className="layer-badge" title={t('layers.locked')}>
+                  <Icon name="lock" size={12} />
+                </span>
+              )}
+              <button
+                type="button"
+                className="layer-mini"
+                disabled={el.locked}
+                title={el.hidden ? t('layers.show') : t('layers.hide')}
+                aria-label={el.hidden ? t('layers.show') : t('layers.hide')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleHidden(el.id)
+                }}
+              >
+                <Icon name={el.hidden ? 'eyeOff' : 'eye'} size={14} />
+              </button>
+              <button
+                type="button"
+                className="layer-mini"
+                disabled={!!el.groupLocks?.length}
+                title={el.groupLocks?.length ? (zh?"请先解锁父组":"Unlock parent first") : el.locked ? t('layers.unlock') : t('layers.lock')}
+                aria-label={el.locked ? t('layers.unlock') : t('layers.lock')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleLock(el.id)
+                }}
+              >
+                <Icon name={el.locked ? 'lock' : 'unlock'} size={14} />
+              </button>
+            </div>
+          )
+  })
   return (
     <div className={`layers ${sheet ? 'in-sheet' : ''}`}>
       <div className="layers-head">
@@ -85,58 +157,12 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
 
       <div className="layers-list">
         {reversed.length === 0 && <div className="layers-empty">{t('layers.empty')}</div>}
-        {Array.from(grouped,([group,items])=><details className="layer-group" key={group} open={items.some(el=>selection.includes(el.id)) || grouped.size===1 || items.length<5}>
-          <summary><Icon name="folder" size={14}/> {group} <small>{items.length}</small></summary>
-          {items.map((el) => {
-          const index = elements.indexOf(el)
-          const selected = selection.includes(el.id)
-          return (
-            <div
-              key={el.id}
-              className={`layer-row ${selected ? 'selected' : ''} ${el.hidden ? 'is-hidden' : ''}`}
-              onClick={(e) => {
-                if (e.shiftKey) toggleSelection(el.id)
-                else setSelection([el.id])
-              }}
-            >
-              <span className="layer-icon">
-                <Icon name={typeIcon[el.type]} size={15} />
-              </span>
-              <span className="layer-name" title={el.name}>
-                {el.type==='text' ? el.text.split('\n')[0] : zh && /^[a-z ]+$/i.test(el.name||'') ? `${t(typeKey[el.type])} · ${index+1}` : el.name || t(typeKey[el.type])}
-              </span>
-              {el.locked && (
-                <span className="layer-badge" title={t('layers.locked')}>
-                  <Icon name="lock" size={12} />
-                </span>
-              )}
-              <button
-                type="button"
-                className="layer-mini"
-                title={el.hidden ? t('layers.show') : t('layers.hide')}
-                aria-label={el.hidden ? t('layers.show') : t('layers.hide')}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleHidden(el.id)
-                }}
-              >
-                <Icon name={el.hidden ? 'eyeOff' : 'eye'} size={14} />
-              </button>
-              <button
-                type="button"
-                className="layer-mini"
-                title={el.locked ? t('layers.unlock') : t('layers.lock')}
-                aria-label={el.locked ? t('layers.unlock') : t('layers.lock')}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleLock(el.id)
-                }}
-              >
-                <Icon name={el.locked ? 'lock' : 'unlock'} size={14} />
-              </button>
-            </div>
-          )
-        })}</details>)}
+        <div className="group-actions">
+          <button aria-pressed={multi} onClick={()=>setMulti(!multi)}>{zh?'多选':'Multi'}</button>
+          <button title="Ctrl / ⌘ G" disabled={!canGroup} onClick={groupSelection}>{zh?'组合':'Group'}</button>
+          <button title="Ctrl / ⌘ Shift G" disabled={!canSplit} onClick={()=>ungroupSelection()}>{zh?'解组':'Ungroup'}</button>
+        </div>
+        {tree(reversed,0)}
       </div>
     </div>
   )

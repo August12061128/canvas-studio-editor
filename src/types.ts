@@ -11,6 +11,9 @@ export interface BaseElement {
   h: number
   rotation: number
   opacity: number
+  groupPath?: string[]
+  groupLocks?: string[]
+  selfLocked?: boolean
   locked?: boolean
   hidden?: boolean
   name?: string

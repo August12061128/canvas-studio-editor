@@ -1,5 +1,5 @@
 import { useT } from '../i18n'
-import { alignSelected, distributeSelected, useStore } from '../store'
+import { layerUnits, alignSelected, distributeSelected, useStore } from '../store'
 import type { AlignKind } from '../types'
 import { Icon, type IconName } from './Icons'
 
@@ -16,7 +16,7 @@ export function AlignPanel({ className = '' }: { className?: string }) {
   const { t } = useT()
   const count = useStore((s) => s.selection.length)
   const disabled = count === 0
-  const distributeDisabled = count < 3
+  const distributeDisabled = useStore(s=>layerUnits(s.doc.elements.filter(e=>s.selection.includes(e.id))).length<3)
 
   return (
     <div className={`align-panel ${className}`}>

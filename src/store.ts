@@ -267,14 +267,70 @@ export function zoomTo100() {
   })
 }
 
-export function setSelection(ids: string[]) {
-  const valid = ids.filter((id) => state.doc.elements.some((e) => e.id === id))
-  setState({ selection: valid })
+// Paths run from the outer group to the immediate parent. Geometry stays in artboard coordinates.
+export function layerUnits(elements: Element[], depth=0) {
+  const groups = new Map<string,Element[]>()
+  for (const el of elements) {
+    const id = el.groupPath?.[depth]
+    const key = id ? 'g:'+id : 'e:'+el.id
+    if (!groups.has(key)) groups.set(key,[])
+    groups.get(key)!.push(el)
+  }
+  return [...groups.values()]
 }
 
-export function toggleSelection(id: string) {
-  const exists = state.selection.includes(id)
-  setSelection(exists ? state.selection.filter((x) => x !== id) : [...state.selection, id])
+function expanded(ids:string[]) {
+  const wanted = new Set(ids)
+  return layerUnits(state.doc.elements).filter(unit=>unit.some(e=>wanted.has(e.id) && !e.hidden && !e.locked))
+    .flat().filter(e=>!e.locked && !e.hidden).map(e=>e.id)
+}
+
+export function setSelection(ids:string[]) {
+  setState({selection:expanded(ids)})
+}
+
+export function selectChild(id:string, group?:string) {
+  const el=state.doc.elements.find(e=>e.id===id)
+  if(el && !el.locked && !el.hidden) setState({selection:group ? state.doc.elements.filter(e=>e.groupPath?.includes(group)&&!e.locked&&!e.hidden).map(e=>e.id) : [id]})
+}
+
+export function toggleSelection(id:string) {
+  const unit=expanded([id])
+  if (!unit.length) return
+  const rest=state.selection.filter(x=>!unit.includes(x))
+  setSelection(state.selection.includes(id)?rest:[...rest,...unit])
+}
+
+export function groupSelection() {
+  const ids=new Set(expanded(state.selection))
+  const units=layerUnits(state.doc.elements).filter(u=>u.some(e=>ids.has(e.id)))
+  if(units.length<2 || units.some(u=>u.some(e=>e.hidden||e.locked))) return
+  const group=uid()
+  const members=units.flat().map(e=>({...e,groupPath:[group,...(e.groupPath??[])]}))
+  const top=state.doc.elements.indexOf(units.at(-1)!.at(-1)!)
+  const next=state.doc.elements.flatMap((e,i)=>i===top?members:ids.has(e.id)?[]:[e])
+  commitElements(next,members.map(e=>e.id))
+}
+
+export function ungroupSelection(groupId?:string) {
+  const groups=new Set(groupId?[groupId]:selectedElements().map(e=>e.groupPath?.[0]).filter(Boolean))
+  const members=state.doc.elements.filter(e=>e.groupPath?.some(id=>groups.has(id)))
+  if(!members.length || members.some(e=>e.locked)) return
+  commitElements(state.doc.elements.map(e=>members.includes(e)
+    ? {...e,groupPath:e.groupPath!.filter(id=>!groups.has(id))}:e),
+    members.filter(e=>!e.hidden).map(e=>e.id))
+}
+
+export function toggleGroupLock(id:string) {
+  const members=state.doc.elements.filter(e=>e.groupPath?.includes(id))
+  const release=members.some(e=>e.groupLocks?.includes(id))
+  commitElements(state.doc.elements.map(e=>{
+    if(!members.includes(e)) return e
+    const previous=e.groupLocks??[]
+    const selfLocked=previous.length?!!e.selfLocked:!!e.locked
+    const groupLocks=release?previous.filter(key=>key!==id):[...previous,id]
+    return {...e,groupLocks,selfLocked,locked:selfLocked||groupLocks.length>0}
+  }),[])
 }
 
 export function selectAll() {
@@ -286,7 +342,7 @@ export function clearSelection() {
 }
 
 export function startEditing(id: string) {
-  patchUI({ editingId: id })
+  if (state.doc.elements.some(e=>e.id===id && !e.locked && !e.hidden)) patchUI({ editingId: id })
 }
 
 export function stopEditing() {
@@ -316,7 +372,7 @@ export function commitElements(elements: Element[], selection?: string[]) {
   const s = state
   const before = snapshot()
   const nextSelection = (selection ?? s.selection).filter((id) =>
-    elements.some((e) => e.id === id),
+    elements.some((e) => e.id === id && !e.locked && !e.hidden),
   )
   setState({
     past: [...s.past.slice(-(MAX_HISTORY - 1)), before],
@@ -361,12 +417,12 @@ export function redo() {
 
 export function selectedElements(): Element[] {
   const ids = new Set(state.selection)
-  return state.doc.elements.filter((e) => ids.has(e.id))
+  return state.doc.elements.filter((e) => ids.has(e.id) && !e.locked && !e.hidden)
 }
 
 export function updateElement(id: string, patch: Partial<Element>) {
   const elements = state.doc.elements.map((e) =>
-    e.id === id ? ({ ...e, ...patch } as Element) : e,
+    !e.locked && e.id === id ? ({ ...e, ...patch } as Element) : e,
   )
   commitElements(elements)
 }
@@ -374,14 +430,14 @@ export function updateElement(id: string, patch: Partial<Element>) {
 export function updateElements(ids: string[], patch: Partial<Element>) {
   const set = new Set(ids)
   const elements = state.doc.elements.map((e) =>
-    set.has(e.id) ? ({ ...e, ...patch } as Element) : e,
+    !e.locked && set.has(e.id) ? ({ ...e, ...patch } as Element) : e,
   )
   commitElements(elements)
 }
 
 export function updateElementSilent(id: string, patch: Partial<Element>) {
   const elements = state.doc.elements.map((e) =>
-    e.id === id ? ({ ...e, ...patch } as Element) : e,
+    !e.locked && e.id === id ? ({ ...e, ...patch } as Element) : e,
   )
   setState((s) => ({ doc: { ...s.doc, elements } }))
 }
@@ -389,7 +445,7 @@ export function updateElementSilent(id: string, patch: Partial<Element>) {
 export function updateElementsSilent(ids: string[], patch: Partial<Element>) {
   const set = new Set(ids)
   const elements = state.doc.elements.map((e) =>
-    set.has(e.id) ? ({ ...e, ...patch } as Element) : e,
+    !e.locked && set.has(e.id) ? ({ ...e, ...patch } as Element) : e,
   )
   setState((s) => ({ doc: { ...s.doc, elements } }))
 }
@@ -397,12 +453,12 @@ export function updateElementsSilent(ids: string[], patch: Partial<Element>) {
 export function toggleLock(id: string) {
   const el = state.doc.elements.find((e) => e.id === id)
   if (!el) return
-  updateElement(id, { locked: !el.locked })
+  commitElements(state.doc.elements.map(e=>e.id===id?{...e,locked:!e.locked}:e),[])
 }
 
 export function toggleHidden(id: string) {
   const el = state.doc.elements.find((e) => e.id === id)
-  if (!el) return
+  if (!el || el.locked) return
   const nextHidden = !el.hidden
   const elements = state.doc.elements.map((e) =>
     e.id === id ? { ...e, hidden: nextHidden } : e,
@@ -412,9 +468,15 @@ export function toggleHidden(id: string) {
 
 export function deleteSelection() {
   if (!state.selection.length) return
-  const ids = new Set(state.selection)
+  const ids = new Set(selectedElements().map(e=>e.id))
+  const remaining=state.doc.elements.filter(e=>!ids.has(e.id))
+  const parents=new Map<string,Set<string>>()
+  for(const e of remaining) e.groupPath?.forEach((key,i)=>{
+    if(!parents.has(key)) parents.set(key,new Set())
+    parents.get(key)!.add(e.groupPath?.[i+1]??e.id)
+  })
   commitElements(
-    state.doc.elements.filter((e) => !ids.has(e.id)),
+    remaining.map(e=>e.groupPath ? {...e,groupPath:e.groupPath.filter(key=>parents.get(key)!.size>1)}:e),
     [],
   )
   showToastKey('toast.deleted')
@@ -449,7 +511,7 @@ export function duplicateSelection() {
 
 export function nudgeSelection(dx: number, dy: number) {
   if (!state.selection.length) return
-  const ids = new Set(state.selection)
+  const ids = new Set(selectedElements().map(e=>e.id))
   const elements = state.doc.elements.map((e) =>
     ids.has(e.id) ? { ...e, x: e.x + dx, y: e.y + dy } : e,
   )
@@ -457,44 +519,21 @@ export function nudgeSelection(dx: number, dy: number) {
 }
 
 export function reorderSelection(kind: 'forward' | 'backward' | 'front' | 'back') {
-  const selected = new Set(state.selection)
-  if (!selected.size) return
-  const els = [...state.doc.elements]
-  if (kind === 'front') {
-    const sel = els.filter((e) => selected.has(e.id))
-    const rest = els.filter((e) => !selected.has(e.id))
-    commitElements([...rest, ...sel])
-    return
-  }
-  if (kind === 'back') {
-    const sel = els.filter((e) => selected.has(e.id))
-    const rest = els.filter((e) => !selected.has(e.id))
-    commitElements([...sel, ...rest])
-    return
-  }
-  if (kind === 'forward') {
-    const idxs = els
-      .map((e, i) => (selected.has(e.id) ? i : -1))
-      .filter((i) => i >= 0)
-      .sort((a, b) => b - a)
-    for (const i of idxs) {
-      if (i < els.length - 1 && !selected.has(els[i + 1].id)) {
-        ;[els[i], els[i + 1]] = [els[i + 1], els[i]]
+  const units=layerUnits(state.doc.elements)
+  const picked=(u:Element[])=>u.every(e=>!e.locked && state.selection.includes(e.id))
+  if(!units.some(picked)) return
+  if(kind==='front'||kind==='back') {
+    const sign=kind==='front'?1:-1
+    units.sort((a,b)=>sign*(Number(picked(a))-Number(picked(b))))
+  } else {
+    const step=kind==='forward'?1:-1
+    for(let i=step===1?units.length-2:1;i>=0 && i<units.length && units[i+step];i-=step) {
+      if(picked(units[i])&&!picked(units[i+step])) {
+        const tmp=units[i];units[i]=units[i+step];units[i+step]=tmp
       }
     }
-    commitElements(els)
-    return
   }
-  const idxs = els
-    .map((e, i) => (selected.has(e.id) ? i : -1))
-    .filter((i) => i >= 0)
-    .sort((a, b) => a - b)
-  for (const i of idxs) {
-    if (i > 0 && !selected.has(els[i - 1].id)) {
-      ;[els[i], els[i - 1]] = [els[i - 1], els[i]]
-    }
-  }
-  commitElements(els)
+  commitElements(units.flat())
 }
 
 export function alignSelected(kind: AlignKind) {
@@ -502,13 +541,18 @@ export function alignSelected(kind: AlignKind) {
   if (!sel.length) return
   const { artboard } = state.doc
   const target: Rect =
-    sel.length === 1
+    layerUnits(sel).length === 1
       ? { x: 0, y: 0, w: artboard.w, h: artboard.h }
       : selectionAABB(sel) ?? { x: 0, y: 0, w: artboard.w, h: artboard.h }
-  const ids = new Set(sel.map((e) => e.id))
+  const boxes=new Map<string,Rect>()
+  const units=layerUnits(sel)
+  for(const unit of units) {
+    const box=selectionAABB(unit)!
+    for(const e of unit) boxes.set(e.id,box)
+  }
   const elements = state.doc.elements.map((e) => {
-    if (!ids.has(e.id)) return e
-    const a = elementAABB(e)
+    const a=boxes.get(e.id)
+    if (!a) return e
     let dx = 0
     let dy = 0
     switch (kind) {
@@ -538,12 +582,12 @@ export function alignSelected(kind: AlignKind) {
 
 export function distributeSelected(axis: 'h' | 'v') {
   const sel = selectedElements()
-  if (sel.length < 3) {
+  if (layerUnits(sel).length < 3) {
     showToastKey('align.needsThree')
     return
   }
-  const items = sel
-    .map((el) => ({ el, box: elementAABB(el) }))
+  const items = layerUnits(sel)
+    .map(unit => ({ unit, box: selectionAABB(unit)! }))
     .sort((a, b) => (axis === 'h' ? a.box.x - b.box.x : a.box.y - b.box.y))
   const first = items[0].box
   const last = items[items.length - 1].box
@@ -554,7 +598,7 @@ export function distributeSelected(axis: 'h' | 'v') {
   let cursor = axis === 'h' ? first.x : first.y
   const delta = new Map<string, number>()
   for (const it of items) {
-    delta.set(it.el.id, cursor - (axis === 'h' ? it.box.x : it.box.y))
+    for(const el of it.unit) delta.set(el.id, cursor - (axis === 'h' ? it.box.x : it.box.y))
     cursor += (axis === 'h' ? it.box.w : it.box.h) + gap
   }
   const elements = state.doc.elements.map((e) => {
@@ -698,7 +742,7 @@ export function isValidDoc(value: unknown): value is Doc {
     d.artboard &&
     typeof d.artboard.w === 'number' &&
     typeof d.artboard.h === 'number' &&
-    Array.isArray(d.elements)
+    Array.isArray(d.elements) && d.elements.every((e:Element)=>e && (e.groupLocks==null || (Array.isArray(e.groupLocks) && e.groupLocks.every((id:string)=>Array.isArray(e.groupPath)&&e.groupPath.includes(id)))) && (e.groupPath==null || (Array.isArray(e.groupPath) && e.groupPath.length<=100 && e.groupPath.every(id=>typeof id==="string" && !!id))))
   )
 }
 

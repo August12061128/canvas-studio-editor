@@ -12,6 +12,7 @@ import { closeAi } from './ai/controller'
 import { useMediaQuery } from './hooks'
 import { useT } from './i18n'
 import {
+  groupSelection, ungroupSelection,
   closeSheet,
   copySelection,
   deleteSelection,
@@ -104,6 +105,12 @@ export default function App() {
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
 
+      if (mod && key === 'g') {
+        e.preventDefault()
+        if (e.shiftKey) ungroupSelection()
+        else groupSelection()
+        return
+      }
       if (mod && key === 'z') {
         e.preventDefault()
         if (e.shiftKey) redo()

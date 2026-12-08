@@ -154,7 +154,16 @@ export function cloneElement(el: Element, offset = 0): Element {
 }
 
 export function cloneElements(els: Element[], offset = 0): Element[] {
-  return els.map((el) => cloneElement(el, offset))
+  const groups = new Map<string,string>()
+  return els.map(el => {
+    const copy = cloneElement(el,offset)
+    if (el.groupPath) copy.groupPath = el.groupPath.filter(id=>els.some(other=>other!==el && other.groupPath?.includes(id))).map(id=>{
+      if (!groups.has(id)) groups.set(id,uid())
+      return groups.get(id)!
+    })
+    if(el.groupLocks?.length) copy.groupLocks=el.groupLocks.map(id=>groups.get(id)!).filter(Boolean)
+    return copy
+  })
 }
 
 export function createStarterDoc(): Doc {
