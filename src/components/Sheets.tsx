@@ -155,6 +155,13 @@ function MoreSheet() {
       {!!suite.length && <button className="sheet-row" onClick={() => openExport('zip')}>
         <Icon name="download" size={18} /><span>{t('topbar.exportSuite')} · {suite.length}</span>
       </button>}
+      <button className="sheet-row" onClick={() => openExport('svg')}>
+        <Icon name="download" size={18} />
+        <span>{t('topbar.exportSvg')}</span>
+      </button>
+      {!!suite.length && <button className="sheet-row" onClick={() => openExport('svgzip')}>
+        <Icon name="download" size={18} /><span>{t('topbar.exportSvgSuite')} · {suite.length}</span>
+      </button>}
       <button className="sheet-row" onClick={() => openExport('json')}>
         <Icon name="download" size={18} />
         <span>{t('topbar.exportJson')}</span>

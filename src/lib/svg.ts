@@ -21,28 +21,29 @@ function renderText(el: TextElement): string {
       const y = el.y + (lh - el.fontSize) / 2 + el.fontSize * 0.8 + i * lh
       return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="${escapeXml(
         fontFamily,
-      )}" font-size="${el.fontSize}" font-weight="${el.fontWeight}" fill="${el.color}" text-anchor="${anchor}" xml:space="preserve">${escapeXml(
+      )}" font-size="${el.fontSize}" font-weight="${el.fontWeight}" fill="${escapeXml(el.color)}" text-anchor="${anchor}" xml:space="preserve">${escapeXml(
         line,
       )}</text>`
     })
     .join('')
 }
 
-export function elementToSvg(el: Element): string {
+export function elementToSvg(el: Element, index = 0): string {
   const c = { x: el.x + el.w / 2, y: el.y + el.h / 2 }
   const transform = el.rotation ? ` transform="rotate(${el.rotation} ${c.x} ${c.y})"` : ''
   const opacity = el.opacity !== 1 ? ` opacity="${el.opacity}"` : ''
   const stroke =
     'strokeWidth' in el && el.strokeWidth > 0
-      ? ` stroke="${el.stroke}" stroke-width="${el.strokeWidth}"`
+      ? ` stroke="${escapeXml(el.stroke)}" stroke-width="${el.strokeWidth}"`
       : ' stroke="none"'
   switch (el.type) {
     case 'rect':
-      return `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}" fill="${el.fill}"${stroke}${opacity}${transform}/>`
+      return `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}" fill="${escapeXml(el.fill)}"${stroke}${opacity}${transform}/>`
     case 'ellipse':
-      return `<ellipse cx="${c.x}" cy="${c.y}" rx="${el.w / 2}" ry="${el.h / 2}" fill="${el.fill}"${stroke}${opacity}${transform}/>`
+      return `<ellipse cx="${c.x}" cy="${c.y}" rx="${el.w / 2}" ry="${el.h / 2}" fill="${escapeXml(el.fill)}"${stroke}${opacity}${transform}/>`
     case 'image':
-      return `<image href="${el.src}" x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" preserveAspectRatio="xMidYMid slice"${opacity}${transform}/>`
+      const clip = el.radius ? `<defs><clipPath id="crop-${index}"><rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}"/></clipPath></defs>` : ''
+      return `${clip}<image${el.radius ? ` clip-path="url(#crop-${index})"` : ''} href="${escapeXml(el.src)}" x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" preserveAspectRatio="xMidYMid slice"${opacity}${transform}/>`
     case 'text':
       return `<g${opacity}${transform}>${renderText(el)}</g>`
     default:
@@ -56,7 +57,7 @@ export function elementsToSvg(
   h: number,
   background = '#ffffff',
 ): string {
-  const body = elements.map(elementToSvg).join('')
+  const body = elements.filter(el => !el.hidden).map(elementToSvg).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${background}"/>${body}</svg>`
 }
 

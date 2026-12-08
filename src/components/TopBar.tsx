@@ -143,6 +143,12 @@ export function TopBar({ compact, propsOpen, toggleProps }: { compact: boolean, 
               {!!suite.length && <MenuItem icon="download" onClick={() => openExport('zip')}>
                 {t('topbar.exportSuite')} · {suite.length}
               </MenuItem>}
+              <MenuItem icon="download" onClick={() => openExport('svg')}>
+                {t('topbar.exportSvg')}
+              </MenuItem>
+              {!!suite.length && <MenuItem icon="download" onClick={() => openExport('svgzip')}>
+                {t('topbar.exportSvgSuite')} · {suite.length}
+              </MenuItem>}
               <MenuItem icon="download" onClick={() => openExport('json')}>
                 {t('topbar.exportJson')}
               </MenuItem>
