@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { groupSelection, ungroupSelection, layerUnits, toggleGroupLock, selectChild } from '../store'
+import { renameLayer, groupSelection, ungroupSelection, layerUnits, toggleGroupLock, selectChild } from '../store'
 import { useT } from '../i18n'
 import {
   deleteSelection,
@@ -37,6 +37,31 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
 
   const zh = locale==='zh-CN'
   const [multi,setMulti]=useState(false)
+  const [editing,setEditing]=useState<string|null>(null)
+  const rename=zh?'重命名':'Rename'
+  function editor(id:string,label:string,group:boolean) {
+    const key=(group?'group:':'layer:')+id
+    const begin=()=>setEditing(key)
+    const action=<button type="button" className="layer-mini rename-action" title={rename} aria-label={rename+' '+label}
+      onClick={e=>{e.stopPropagation();e.preventDefault();begin()}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+    </button>
+    const input=editing===key && <input key={key} className="layer-rename" aria-label={rename}
+      defaultValue={label} autoFocus maxLength={64} onFocus={e=>e.target.select()}
+      onClick={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
+      onKeyDown={e=>{
+        e.stopPropagation()
+        if(e.nativeEvent.isComposing || e.keyCode===229)return
+        if(e.key==='Escape'){e.preventDefault();e.currentTarget.dataset.cancel='1';e.currentTarget.blur()}
+        if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}
+      }}
+      onBlur={e=>{
+        const value=e.currentTarget.value.trim()
+        if(!e.currentTarget.dataset.cancel && value && value!==label) renameLayer(id,value,group)
+        setEditing(old=>old===key?null:old)
+      }}/>
+    return {begin,action,input}
+  }
   const roots=layerUnits(reversed)
   const picked=roots.filter(u=>u.some(e=>selection.includes(e.id)))
   const canGroup=picked.length>=2 && picked.every(u=>u.every(e=>!e.locked&&!e.hidden))
@@ -45,11 +70,13 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
     const el=items[0]
     const id=el.groupPath?.[depth]
     if(id){
+      const label=el.groupNames?.[id] || (zh?'组合 ':'Group ')+(i+1)
+      const field=editor(id,label,true)
       const locked=items.some(e=>e.groupLocks?.includes(id))
       const active=items.some(e=>selection.includes(e.id))
       return <details key={id} className="layer-group real-group" open={active}>
         <summary>
-          <button className="group-name" aria-pressed={active} onClick={e=>{
+          {field.input || <><button className="group-name" title={label} onDoubleClick={field.begin} aria-pressed={active} onClick={e=>{
             e.preventDefault()
             const member=items.find(x=>!x.locked&&!x.hidden)
             if(!member)return
@@ -57,7 +84,7 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
             else if(depth) selectChild(member.id,id)
             else setSelection([member.id])
             e.currentTarget.closest('details')!.open=true
-          }}><Icon name="folder" size={14}/> {zh?'组合':'Group'} {i+1} · {items.length}</button>
+          }}><Icon name="folder" size={14}/> <span>{label}</span><b>{items.length}</b></button>{field.action}</>}
           <button className="layer-mini" title={locked?t('layers.unlock'):t('layers.lock')} onClick={e=>{e.preventDefault();toggleGroupLock(id)}}><Icon name={locked?'lock':'unlock'} size={14}/></button>
           <button className="split-group" disabled={items.some(x=>x.locked)} onClick={e=>{e.preventDefault();ungroupSelection(id)}}>{zh?'解组':'Split'}</button>
         </summary>
@@ -65,6 +92,8 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
       </details>
     }
           const index = elements.indexOf(el)
+          const label=el.layerName || (el.type==='text' ? el.text.split('\n')[0] : zh && /^[a-z ]+$/i.test(el.name||'') ? `${t(typeKey[el.type])} · ${index+1}` : el.name || t(typeKey[el.type])) || t(typeKey[el.type])
+          const field=editor(el.id,label,false)
           const selected = selection.includes(el.id)
           return (
             <div
@@ -80,14 +109,7 @@ export function LayersPanel({ sheet = false }: { sheet?: boolean }) {
               <span className="layer-icon">
                 <Icon name={typeIcon[el.type]} size={15} />
               </span>
-              <span className="layer-name" title={el.name}>
-                {el.type==='text' ? el.text.split('\n')[0] : zh && /^[a-z ]+$/i.test(el.name||'') ? `${t(typeKey[el.type])} · ${index+1}` : el.name || t(typeKey[el.type])}
-              </span>
-              {el.locked && (
-                <span className="layer-badge" title={t('layers.locked')}>
-                  <Icon name="lock" size={12} />
-                </span>
-              )}
+              {field.input || <><span className="layer-name" title={label} onDoubleClick={field.begin}>{label}</span>{field.action}</>}
               <button
                 type="button"
                 className="layer-mini"

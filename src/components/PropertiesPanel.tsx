@@ -166,7 +166,7 @@ export function PropertiesPanel({ sheet = false, onClose }: { sheet?: boolean; o
       <div className="props-head">
         {!sheet && <span className="props-title">{t('props.title')}</span>}
         <span className="props-count">
-          {el.name || t(isText ? 'element.text' : isImage ? 'element.image' : el.type === 'rect' ? 'element.rect' : 'element.ellipse')}
+          {el.layerName || el.name || t(isText ? 'element.text' : isImage ? 'element.image' : el.type === 'rect' ? 'element.rect' : 'element.ellipse')}
         </span>
       </div>
 

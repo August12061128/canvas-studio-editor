@@ -161,6 +161,14 @@ export function cloneElements(els: Element[], offset = 0): Element[] {
       if (!groups.has(id)) groups.set(id,uid())
       return groups.get(id)!
     })
+    if(el.groupNames) {
+      copy.groupNames={}
+      for(const [id,name] of Object.entries(el.groupNames)) {
+        const key=groups.get(id)
+        if(key && copy.groupPath?.includes(key)) copy.groupNames[key]=name+(offset && key===copy.groupPath[0] ? ' 副本' : '')
+      }
+    }
+    if(offset && el.layerName && !copy.groupPath?.length) copy.layerName=el.layerName+' 副本'
     if(el.groupLocks?.length) copy.groupLocks=el.groupLocks.map(id=>groups.get(id)!).filter(Boolean)
     return copy
   })

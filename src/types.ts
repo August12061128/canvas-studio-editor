@@ -11,6 +11,8 @@ export interface BaseElement {
   h: number
   rotation: number
   opacity: number
+  layerName?: string
+  groupNames?: Record<string,string>
   groupPath?: string[]
   groupLocks?: string[]
   selfLocked?: boolean

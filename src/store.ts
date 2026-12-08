@@ -301,12 +301,28 @@ export function toggleSelection(id:string) {
   setSelection(state.selection.includes(id)?rest:[...rest,...unit])
 }
 
+export function renameLayer(id:string, value:string, group=false) {
+  const name=value.trim().slice(0,64)
+  if(!name) return
+  const next=state.doc.elements.map(e=>{
+    if(group && e.groupPath?.includes(id) && e.groupNames?.[id]!==name)
+      return {...e,groupNames:{...e.groupNames,[id]:name}}
+    if(!group && e.id===id && e.layerName!==name) return {...e,layerName:name}
+    return e
+  })
+  if(next.some((e,i)=>e!==state.doc.elements[i])) commitElements(next)
+}
+
 export function groupSelection() {
   const ids=new Set(expanded(state.selection))
   const units=layerUnits(state.doc.elements).filter(u=>u.some(e=>ids.has(e.id)))
   if(units.length<2 || units.some(u=>u.some(e=>e.hidden||e.locked))) return
   const group=uid()
-  const members=units.flat().map(e=>({...e,groupPath:[group,...(e.groupPath??[])]}))
+  const used=new Set(state.doc.elements.flatMap(e=>Object.values(e.groupNames??{})))
+  const prefix=state.locale==='zh-CN'?'组合 ':'Group '
+  let n=1
+  while(used.has(prefix+n)) n++
+  const members=units.flat().map(e=>({...e,groupNames:{...e.groupNames,[group]:prefix+n},groupPath:[group,...(e.groupPath??[])]}))
   const top=state.doc.elements.indexOf(units.at(-1)!.at(-1)!)
   const next=state.doc.elements.flatMap((e,i)=>i===top?members:ids.has(e.id)?[]:[e])
   commitElements(next,members.map(e=>e.id))
@@ -371,6 +387,8 @@ export function recordHistory(before: Snapshot) {
 export function commitElements(elements: Element[], selection?: string[]) {
   const s = state
   const before = snapshot()
+  elements=elements.map(e=>e.groupNames && Object.keys(e.groupNames).some(k=>!e.groupPath?.includes(k))
+    ? {...e,groupNames:Object.fromEntries(Object.entries(e.groupNames).filter(([k])=>e.groupPath?.includes(k)))} : e)
   const nextSelection = (selection ?? s.selection).filter((id) =>
     elements.some((e) => e.id === id && !e.locked && !e.hidden),
   )
@@ -742,7 +760,7 @@ export function isValidDoc(value: unknown): value is Doc {
     d.artboard &&
     typeof d.artboard.w === 'number' &&
     typeof d.artboard.h === 'number' &&
-    Array.isArray(d.elements) && d.elements.every((e:Element)=>e && (e.groupLocks==null || (Array.isArray(e.groupLocks) && e.groupLocks.every((id:string)=>Array.isArray(e.groupPath)&&e.groupPath.includes(id)))) && (e.groupPath==null || (Array.isArray(e.groupPath) && e.groupPath.length<=100 && e.groupPath.every(id=>typeof id==="string" && !!id))))
+    Array.isArray(d.elements) && d.elements.every((e:Element)=>e && (e.layerName==null || typeof e.layerName==="string") && (e.groupNames==null || Object.values(e.groupNames).every(n=>typeof n==="string")) && (e.groupLocks==null || (Array.isArray(e.groupLocks) && e.groupLocks.every((id:string)=>Array.isArray(e.groupPath)&&e.groupPath.includes(id)))) && (e.groupPath==null || (Array.isArray(e.groupPath) && e.groupPath.length<=100 && e.groupPath.every(id=>typeof id==="string" && !!id))))
   )
 }
 
